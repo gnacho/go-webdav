@@ -146,27 +146,56 @@ func matchPropFilter(prop PropFilter, ao *AddressObject) (bool, error) {
 }
 
 func matchTextMatch(txt TextMatch, field *vcard.Field) (bool, error) {
-	// TODO: handle text-match collation attribute
+	value, err := foldCollation(txt.Collation, field.Value)
+	if err != nil {
+		return false, err
+	}
+	text, err := foldCollation(txt.Collation, txt.Text)
+	if err != nil {
+		return false, err
+	}
+
 	var ok bool
 	switch txt.MatchType {
 	default:
 		return false, fmt.Errorf("unknown textmatch type %q", txt.MatchType)
 
 	case MatchEquals:
-		ok = txt.Text == field.Value
+		ok = text == value
 
 	case MatchContains, "":
-		ok = strings.Contains(field.Value, txt.Text)
+		ok = strings.Contains(value, text)
 
 	case MatchStartsWith:
-		ok = strings.HasPrefix(field.Value, txt.Text)
+		ok = strings.HasPrefix(value, text)
 
 	case MatchEndsWith:
-		ok = strings.HasSuffix(field.Value, txt.Text)
+		ok = strings.HasSuffix(value, text)
 	}
 
 	if txt.NegateCondition {
 		ok = !ok
 	}
 	return ok, nil
+}
+
+// foldCollation prepares a string for comparison under the provided collation.
+func foldCollation(collation, s string) (string, error) {
+	switch collation {
+	case "", "default", "i;unicode-casemap":
+		// RFC 5051 also asks for a NFKD decomposition, which the standard
+		// library can't do: only the titlecase mapping is applied here.
+		return strings.ToTitle(s), nil
+	case "i;ascii-casemap":
+		return strings.Map(func(r rune) rune {
+			if r >= 'A' && r <= 'Z' {
+				return r + ('a' - 'A')
+			}
+			return r
+		}, s), nil
+	case "i;octet":
+		return s, nil
+	default:
+		return "", fmt.Errorf("carddav: unsupported collation %q", collation)
+	}
 }

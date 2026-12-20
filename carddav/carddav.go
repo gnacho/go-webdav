@@ -80,7 +80,10 @@ type ParamFilter struct {
 }
 
 type TextMatch struct {
-	Text            string
+	Text string
+	// Collation is the collation used for matching, eg. "i;octet".
+	// An empty value means the default "i;unicode-casemap".
+	Collation       string
 	NegateCondition bool
 	MatchType       MatchType // defaults to MatchContains
 }

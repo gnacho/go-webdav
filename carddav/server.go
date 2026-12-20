@@ -136,6 +136,7 @@ func decodeParamFilter(el *paramFilter) (*ParamFilter, error) {
 func decodeTextMatch(tm *textMatch) *TextMatch {
 	return &TextMatch{
 		Text:            tm.Text,
+		Collation:       tm.Collation,
 		NegateCondition: bool(tm.NegateCondition),
 		MatchType:       MatchType(tm.MatchType),
 	}

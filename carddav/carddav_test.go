@@ -240,3 +240,13 @@ func TestCreateAddressbookMinimalBody(t *testing.T) {
 		t.Fatalf("Address book sdscription is '%s', expected 'My primary address book.'", c.Description)
 	}
 }
+
+func TestDecodeTextMatchCollation(t *testing.T) {
+	tm := decodeTextMatch(&textMatch{
+		Text:      "alice@example.com",
+		Collation: "i;octet",
+	})
+	if tm.Collation != "i;octet" {
+		t.Errorf("collation = %q, want %q", tm.Collation, "i;octet")
+	}
+}

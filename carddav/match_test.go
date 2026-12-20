@@ -611,6 +611,56 @@ END:VCARD`)
 			addr: alice,
 			err:  fmt.Errorf("unknown query filter test \"XXX-invalid-filter\""),
 		},
+		{
+			// RFC 6352 section 8.3: in the absence of the collation
+			// attribute, the server must use "i;unicode-casemap".
+			name: "text-match is case-insensitive by default",
+			query: &AddressBookQuery{
+				DataRequest: AddressDataRequest{AllProp: true},
+				PropFilters: []PropFilter{
+					{
+						Name:        vcard.FieldEmail,
+						TextMatches: []TextMatch{{Text: "ALICE@EXAMPLE.COM"}},
+					},
+				},
+			},
+			addr: alice,
+			want: true,
+		},
+		{
+			name: "text-match with i;octet is case-sensitive",
+			query: &AddressBookQuery{
+				DataRequest: AddressDataRequest{AllProp: true},
+				PropFilters: []PropFilter{
+					{
+						Name: vcard.FieldEmail,
+						TextMatches: []TextMatch{{
+							Text:      "ALICE@EXAMPLE.COM",
+							Collation: "i;octet",
+						}},
+					},
+				},
+			},
+			addr: alice,
+			want: false,
+		},
+		{
+			name: "unsupported collation",
+			query: &AddressBookQuery{
+				DataRequest: AddressDataRequest{AllProp: true},
+				PropFilters: []PropFilter{
+					{
+						Name: vcard.FieldEmail,
+						TextMatches: []TextMatch{{
+							Text:      "alice@example.com",
+							Collation: "i;unknown",
+						}},
+					},
+				},
+			},
+			addr: alice,
+			err:  fmt.Errorf("carddav: unsupported collation \"i;unknown\""),
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := Match(tc.query, &tc.addr)
